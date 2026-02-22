@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ΑΕΠΠ - 2D Arrays Expert Tutor</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --highlight: #fef08a;
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --cell-size: 45px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            max-width: 1300px;
+            width: 100%;
+        }
+
+        /* Table Styling */
+        .grid-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        table { border-collapse: collapse; margin: 10px auto; }
+        td, th {
+            border: 1px solid #e2e8f0;
+            width: var(--cell-size);
+            height: var(--cell-size);
+            text-align: center;
+            font-size: 0.9rem;
+            position: relative;
+            transition: all 0.15s ease;
+        }
+        th, .row-label { background: #f1f5f9; font-weight: bold; color: #475569; }
+
+        /* Step Highlighting */
+        .cell-active { 
+            outline: 4px solid var(--primary); 
+            background: var(--highlight) !important; 
+            z-index: 10;
+            transform: scale(1.05);
+        }
+        .cell-max { background-color: #dcfce7 !important; border: 2px solid #16a34a !important; font-weight: bold; color: #16a34a; }
+        .cell-min { background-color: #fee2e2 !important; border: 2px solid #dc2626 !important; font-weight: bold; color: #dc2626; }
+        .cell-row-focus { background-color: #eff6ff; border-top: 2px solid var(--primary); border-bottom: 2px solid var(--primary); }
+
+        /* Controls */
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background: #cbd5e1; cursor: not-allowed; }
+        button.secondary { background: var(--secondary); }
+        button.danger { background: var(--danger); }
+
+        /* Panels */
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .explanation {
+            min-height: 80px;
+            border-left: 6px solid var(--primary);
+            background: #f0f9ff;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+        }
+
+        .var-display { font-family: 'Courier New', monospace; font-size: 0.95rem; }
+        .var-val { font-weight: bold; color: var(--primary); border-bottom: 1px dashed #2563eb; }
+
+        pre {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            overflow-x: auto;
+        }
+
+        #quiz-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+        .quiz-card { background: white; padding: 30px; border-radius: 15px; max-width: 500px; width: 90%; text-align: center; }
+    </style>
+</head>
+<body>
+
+<header style="text-align: center; margin-bottom: 20px;">
+    <h1 style="margin: 0; color: #1e293b;">Διαδραστικός Πίνακας ΑΕΠΠ</h1>
+    <p style="color: #64748b;">Άσκηση: Επεξεργασία Υπαλλήλων σε 5 ορόφους / 12 γραφεία</p>
+</header>
+
+<div class="container">
+    <main>
+        <div class="grid-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="margin: 0;">Πίνακας KT_GR[5, 12]</h3>
+                <div style="display:flex; gap: 8px;">
+                    <button class="secondary" onclick="fillRandom()">Τυχαία Δεδομένα</button>
+                    <button class="danger" onclick="location.reload()">Reset</button>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Όρ.</th>
+                        <script>for(let i=1; i<=12; i++) document.write(`<th>${i}</th>`);</script>
+                    </tr>
+                </thead>
+                <tbody id="gridBody"></tbody>
+            </table>
+        </div>
+
+        <div class="controls">
+            <button onclick="prevStep()" id="btnPrev">« Προηγούμενο</button>
+            <button onclick="toggleAuto()" id="btnAuto" style="min-width: 120px;">Αυτόματο</button>
+            <button onclick="nextStep()" id="btnNext">Επόμενο »</button>
+            <button onclick="restartTutor()" class="secondary">Επανεκκίνηση</button>
+        </div>
+
+        <div class="box explanation" id="stepText">
+            Κάντε κλικ στα κελιά για να αλλάξετε τιμές ή πατήστε "Επόμενο" για να ξεκινήσει ο αλγόριθμος.
+        </div>
+    </main>
+
+    <aside>
+        <div class="box var-display">
+            <h4 style="margin-top: 0; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px;">Μεταβλητές (Live)</h4>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>i (όροφος): <span id="v-i" class="var-val">-</span></div>
+                <div>j (γραφείο): <span id="v-j" class="var-val">-</span></div>
+            </div>
+            <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 15px 0;">
+            <div>maxYp: <span id="v-max" class="var-val">-</span> <small id="v-maxL" style="color: #64748b"></small></div>
+            <div>minYp: <span id="v-min" class="var-val">-</span> <small id="v-minL" style="color: #64748b"></small></div>
+            <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 15px 0;">
+            <div>athrOrofou: <span id="v-rowSum" class="var-val">-</span></div>
+            <div>synolo: <span id="v-total" class="var-val">-</span></div>
+        </div>
+
+        <div class="box" style="padding: 10px;">
+            <button style="width: 100%; margin-bottom: 10px;" onclick="document.getElementById('code').style.display = document.getElementById('code').style.display === 'none' ? 'block' : 'none'">Προβολή Κώδικα ΓΛΩΣΣΑ</button>
+            <div id="code" style="display: none;">
+                <pre>
+ΓΙΑ i ΑΠΟ 1 ΜΕΧΡΙ 5
+  ΓΙΑ j ΑΠΟ 1 ΜΕΧΡΙ 12
+    ΑΝ KT_GR[i,j] > maxYp ΤΟΤΕ
+       maxYp <- KT_GR[i,j]
+       orMax <- i
+       grMax <- j
+    ΤΕΛΟΣ_ΑΝ
+    ! ... αντίστοιχα για min
+  ΤΕΛΟΣ_ΕΠΑΝΑΛΗΨΗΣ
+ΤΕΛΟΣ_ΕΠΑΝΑΛΗΨΗΣ</pre>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<div id="quiz-overlay">
+    <div class="quiz-card" id="quiz-content"></div>
+</div>
+
+<script>
+    const ROWS = 5, COLS = 12;
+    let data = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    let steps = [], currentStepIndex = -1, autoInterval = null;
+
+    // Initialize
+    function initGrid() {
+        const tbody = document.getElementById('gridBody');
+        tbody.innerHTML = '';
+        for (let i = 0; i < ROWS; i++) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td class="row-label">${i+1}</td>`;
+            for (let j = 0; j < COLS; j++) {
+                const td = document.createElement('td');
+                td.id = `cell-${i}-${j}`;
+                td.textContent = data[i][j];
+                td.onclick = () => {
+                    if(currentStepIndex !== -1) return;
+                    let val = prompt(`Όροφος ${i+1}, Γραφείο ${j+1}:`, data[i][j]);
+                    if(val !== null && !isNaN(val) && val >= 0) {
+                        data[i][j] = parseInt(val);
+                        td.textContent = val;
+                    }
+                };
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        }
+    }
+
+    function fillRandom() {
+        data = data.map(r => r.map(() => Math.floor(Math.random() * 25)));
+        currentStepIndex = -1;
+        initGrid();
+    }
+
+    // Logic Engine
+    function generateSteps() {
+        steps = [];
+        // 1. Reading
+        steps.push({ text: "Φάση 1: Είσοδος δεδομένων στον πίνακα KT_GR[5,12].", type: 'msg' });
+        
+        // 2. Max/Min Initialization
+        let max = data[0][0], min = data[0][0], maxL = "1,1", minL = "1,1";
+        steps.push({ 
+            i: 0, j: 0, max, min, maxL, minL, 
+            text: `ΑΡΧΙΚΟΠΟΙΗΣΗ: maxYp και minYp παίρνουν την τιμή του πρώτου κελιού [1,1] (${data[0][0]}).`, 
+            type: 'init' 
+        });
+
+        // 3. Scan for Max/Min
+        for(let i=0; i<ROWS; i++) {
+            for(let j=0; j<COLS; j++) {
+                // Step A: Show Comparison
+                steps.push({ 
+                    i, j, max, min, maxL, minL, 
+                    text: `Σύγκριση: KT_GR[${i+1},${j+1}] = ${data[i][j]}. Είναι > ${max} ή < ${min};`, 
+                    type: 'compare' 
+                });
+
+                let updated = false;
+                if(data[i][j] > max) { max = data[i][j]; maxL = `${i+1},${j+1}`; updated = true; }
+                if(data[i][j] < min) { min = data[i][j]; minL = `${i+1},${j+1}`; updated = true; }
+
+                // Step B: Show update if happened
+                if(updated) {
+                    steps.push({ 
+                        i, j, max, min, maxL, minL, 
+                        text: `ΕΝΗΜΕΡΩΣΗ: Βρέθηκε νέα ακραία τιμή στο κελί [${i+1},${j+1}].`, 
+                        type: 'update' 
+                    });
+                }
+            }
+        }
+
+        // 4. Sums
+        steps.push({ type: 'msg', text: "Φάση 2: Υπολογισμός αθροισμάτων ανά όροφο." });
+        let total = 0;
+        for(let i=0; i<ROWS; i++) {
+            let rowSum = 0;
+            steps.push({ i, rowSum: 0, total, text: `Όροφος ${i+1}: Μηδενίζουμε το athrOrofou.`, type: 'rowStart' });
+            for(let j=0; j<COLS; j++) {
+                rowSum += data[i][j];
+                steps.push({ i, j, rowSum, total, text: `Προσθέτουμε γραφείο ${j+1}: ${rowSum-data[i][j]} + ${data[i][j]} = ${rowSum}`, type: 'rowAdd' });
+            }
+            total += rowSum;
+            steps.push({ i, rowSum, total, text: `Ολοκληρώθηκε ο όροφος ${i+1}. Προσθήκη στο γενικό σύνολο.`, type: 'rowEnd' });
+        }
+        steps.push({ text: `ΤΕΛΟΣ: Το συνολικό άθροισμα του κτιρίου είναι ${total}.`, type: 'msg', total });
+    }
+
+    function applyStep(s) {
+        document.querySelectorAll('td').forEach(td => td.classList.remove('cell-active', 'cell-row-focus'));
+        
+        document.getElementById('stepText').textContent = s.text;
+        document.getElementById('v-i').textContent = s.i !== undefined ? s.i + 1 : '-';
+        document.getElementById('v-j').textContent = s.j !== undefined ? s.j + 1 : '-';
+        document.getElementById('v-max').textContent = s.max ?? '-';
+        document.getElementById('v-maxL').textContent = s.maxL ? `(${s.maxL})` : '';
+        document.getElementById('v-min').textContent = s.min ?? '-';
+        document.getElementById('v-minL').textContent = s.minL ? `(${s.minL})` : '';
+        document.getElementById('v-rowSum').textContent = s.rowSum ?? '-';
+        document.getElementById('v-total').textContent = s.total ?? '-';
+
+        // Highlighting
+        if(s.i !== undefined && s.j !== undefined) {
+            const cell = document.getElementById(`cell-${s.i}-${s.j}`);
+            cell.classList.add('cell-active');
+            cell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        // Permanent Max/Min markings
+        document.querySelectorAll('td').forEach(td => td.classList.remove('cell-max', 'cell-min'));
+        if(s.maxL) {
+            const [r, c] = s.maxL.split(',').map(n => n-1);
+            document.getElementById(`cell-${r}-${c}`).classList.add('cell-max');
+        }
+        if(s.minL) {
+            const [r, c] = s.minL.split(',').map(n => n-1);
+            document.getElementById(`cell-${r}-${c}`).classList.add('cell-min');
+        }
+
+        if(s.type === 'rowStart' || s.type === 'rowEnd') {
+            for(let k=0; k<COLS; k++) document.getElementById(`cell-${s.i}-${k}`).classList.add('cell-row-focus');
+        }
+    }
+
+    function nextStep() {
+        if(currentStepIndex === -1) generateSteps();
+        if(currentStepIndex < steps.length - 1) {
+            currentStepIndex++;
+            applyStep(steps[currentStepIndex]);
+        } else stopAuto();
+    }
+
+    function prevStep() {
+        if(currentStepIndex > 0) {
+            currentStepIndex--;
+            applyStep(steps[currentStepIndex]);
+        }
+    }
+
+    function toggleAuto() {
+        if(autoInterval) { stopAuto(); }
+        else {
+            autoInterval = setInterval(nextStep, 600);
+            document.getElementById('btnAuto').textContent = "Παύση";
+            document.getElementById('btnAuto').classList.add('danger');
+        }
+    }
+
+    function stopAuto() {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        document.getElementById('btnAuto').textContent = "Αυτόματο";
+        document.getElementById('btnAuto').classList.remove('danger');
+    }
+
+    function restartTutor() {
+        stopAuto();
+        currentStepIndex = -1;
+        nextStep();
+    }
+
+    initGrid();
+</script>
+</body>
+</html>
